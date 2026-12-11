@@ -1,5 +1,17 @@
 # 🛒 Full Stack E-Commerce Application (MERN)
 
+## 🔗 Live Demo
+
+| What | Link |
+|---|---|
+| 🛍️ Store (Frontend) | https://e-commerce-nothing-bacd.vercel.app/ |
+| 🛠️ Admin Panel | https://e-commerce-q7t4.vercel.app/ |
+| ⚙️ Backend API | https://e-commerce-lx2v.onrender.com/ |
+
+> Admin demo credentials are available on request.
+
+> **Note:** The backend runs on a free hosting plan. If the site has been idle, the first load can take up to a minute while the server wakes up.
+
 A complete **Full-Stack MERN E-Commerce Platform** with a **Customer Frontend**, **Admin Dashboard**, and a **secure Backend API**.  
 This project includes authentication, product management, image uploads, cart, orders.
 

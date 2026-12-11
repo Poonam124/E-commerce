@@ -1,4 +1,3 @@
-// src/pages/Orders.jsx
 import React, { useState, useContext, useEffect } from "react";
 import {
   Package,
@@ -7,15 +6,19 @@ import {
   XCircle,
   Search,
   CreditCard,
+  X,
 } from "lucide-react";
 import { ShopContext } from "../context/ShopContext.jsx";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import toast from "react-hot-toast";
 
 const Orders = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [selectedOrder, setSelectedOrder] = useState(null); // View Details modal
 
   // ✅ From context
   const {
@@ -63,6 +66,43 @@ const Orders = () => {
 
     fetchOrders();
   }, [backendURL, token, setOrders]);
+
+  // 🔹 Esc dabane par details modal band
+  useEffect(() => {
+    if (!selectedOrder) return;
+    const onKey = (e) => e.key === "Escape" && setSelectedOrder(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedOrder]);
+
+  // 🔹 Cancel order (sirf processing orders)
+  const handleCancelOrder = async (order) => {
+    if (!window.confirm("Are you sure you want to cancel this order?")) return;
+
+    try {
+      setCancellingId(order._id);
+      const res = await axios.post(
+        `${backendURL}/api/order/cancel`,
+        { orderId: order._id },
+        { headers: { token } }
+      );
+
+      if (res.data.success) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            o._id === order._id ? { ...o, status: "cancelled" } : o
+          )
+        );
+        toast.success("Order cancelled");
+      } else {
+        toast.error(res.data.message || "Could not cancel order");
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Could not cancel order");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   // 🔹 Status display config
   const getStatusInfo = (status) => {
@@ -331,11 +371,20 @@ const Orders = () => {
                         </button>
                       )}
                       {order.status === "processing" && (
-                        <button className="px-6 py-2 border-2 border-red-300 text-red-600 rounded-full hover:bg-red-50 transition-colors">
-                          Cancel Order
+                        <button
+                          className="px-6 py-2 border-2 border-red-300 text-red-600 rounded-full hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                          onClick={() => handleCancelOrder(order)}
+                          disabled={cancellingId === order._id}
+                        >
+                          {cancellingId === order._id
+                            ? "Cancelling..."
+                            : "Cancel Order"}
                         </button>
                       )}
-                      <button className="px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-full hover:border-gray-700 transition-colors">
+                      <button
+                        className="px-6 py-2 border-2 border-gray-300 text-gray-700 rounded-full hover:border-gray-700 transition-colors"
+                        onClick={() => setSelectedOrder(order)}
+                      >
                         View Details
                       </button>
                     </div>
@@ -346,8 +395,149 @@ const Orders = () => {
           </div>
         )}
       </div>
+
+      {/* ================= ORDER DETAILS MODAL ================= */}
+      {selectedOrder && (() => {
+        const o = selectedOrder;
+        const info = getStatusInfo(o.status || "processing");
+        const InfoIcon = info.icon;
+        const items = o.items || [];
+        const subtotal = items.reduce(
+          (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1),
+          0
+        );
+        const shipping = Math.max(Number(o.amount || 0) - subtotal, 0);
+        const addr = o.address || {};
+        const method = (o.paymentMethod || "COD").toUpperCase();
+
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setSelectedOrder(null)}
+          >
+            <div
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* header */}
+              <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b sticky top-0 bg-white rounded-t-2xl">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-semibold text-gray-900">
+                    Order Details
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-500 break-all mt-1">
+                    ID: {o._id}
+                  </p>
+                  <p className="text-xs sm:text-sm text-gray-500">
+                    Placed on{" "}
+                    {new Date(o.date || o.createdAt || Date.now()).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  className="p-2 rounded-full hover:bg-gray-100"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 sm:p-6 space-y-6">
+                {/* status + payment */}
+                <div className="flex flex-wrap gap-3">
+                  <span className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium ${info.bg} ${info.color}`}>
+                    <InfoIcon className="w-4 h-4" /> {info.label}
+                  </span>
+                  <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
+                    <CreditCard className="w-4 h-4" />
+                    {method === "COD" ? "Cash on Delivery" : "Razorpay"}
+                    {" · "}
+                    {o.payment ? "Paid" : "Payment pending"}
+                  </span>
+                </div>
+
+                {/* items */}
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-3">
+                    Items ({items.length})
+                  </h3>
+                  <div className="space-y-3">
+                    {items.map((it, i) => (
+                      <div key={i} className="flex items-center gap-4 bg-green-50 rounded-xl p-3">
+                        <img
+                          src={(it.images && it.images[0]) || it.image || ""}
+                          alt={it.name}
+                          className="w-16 h-16 rounded-lg object-cover bg-gray-200 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-gray-900 truncate">{it.name}</p>
+                          <p className="text-sm text-gray-600">
+                            {it.size ? `Size: ${it.size} · ` : ""}Qty: {it.quantity}
+                          </p>
+                        </div>
+                        <p className="font-semibold text-gray-900">
+                          {currency}
+                          {Number(it.price || 0) * Number(it.quantity || 1)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* address */}
+                <div>
+                  <h3 className="font-semibold text-gray-900 mb-2">Delivery Address</h3>
+                  <div className="text-sm text-gray-700 bg-gray-50 rounded-xl p-4 leading-relaxed">
+                    {addr.fullName && <p className="font-medium">{addr.fullName}</p>}
+                    {addr.address && <p>{addr.address}</p>}
+                    <p>
+                      {[addr.city, addr.state].filter(Boolean).join(", ")}
+                      {addr.pincode ? ` - ${addr.pincode}` : ""}
+                    </p>
+                    {addr.phone && <p className="mt-1">Phone: {addr.phone}</p>}
+                  </div>
+                </div>
+
+                {/* price summary */}
+                <div className="border-t pt-4 space-y-2 text-sm">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Subtotal</span>
+                    <span>{currency}{subtotal}</span>
+                  </div>
+                  <div className="flex justify-between text-gray-600">
+                    <span>Delivery</span>
+                    <span>{currency}{shipping}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-semibold text-gray-900 pt-2 border-t">
+                    <span>Total</span>
+                    <span>{currency}{o.amount}</span>
+                  </div>
+                </div>
+
+                {o.status === "processing" && (
+                  <button
+                    className="w-full py-3 border-2 border-red-300 text-red-600 rounded-full hover:bg-red-50 transition-colors disabled:opacity-60"
+                    disabled={cancellingId === o._id}
+                    onClick={async () => {
+                      await handleCancelOrder(o);
+                      setSelectedOrder(null);
+                    }}
+                  >
+                    {cancellingId === o._id ? "Cancelling..." : "Cancel Order"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
 
 export default Orders;
+

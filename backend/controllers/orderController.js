@@ -3,10 +3,17 @@ import userModel from "../models/userModel.js"
 import razorpay from 'razorpay'
 import crypto from "crypto";
 
-const razorpayInstance=new razorpay({
-    key_id:process.env.RAZORPAY_KEY_ID,
-    key_secret:process.env.RAZORPAY_KEY_SECRET,
-})
+// const razorpayInstance=new razorpay({
+//     key_id:process.env.RAZORPAY_KEY_ID,
+//     key_secret:process.env.RAZORPAY_KEY_SECRET,
+// })
+
+const razorpayInstance = process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+  ? new razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID,
+      key_secret: process.env.RAZORPAY_KEY_SECRET,
+    })
+  : null;
 //place order using COD
 // controllers/orderController.js
 const placeOrder = async (req, res) => {
@@ -107,6 +114,9 @@ const placeOrderRazorpay = async (req, res) => {
       receipt: newOrder._id.toString(), // just for your reference
     };
 
+    if (!razorpayInstance) {
+      return res.status(500).json({ success: false, message: "Razorpay keys not configured" });
+    }
     const razorOrder = await razorpayInstance.orders.create(options);
 
     // save Razorpay order id on our order
@@ -317,4 +327,37 @@ const updateStatus = async (req, res) => {
   }
 };
 
-export {placeOrder,placeOrderRazorpay,verifyRazorpayPayment,allOrder,userOrder,updateStatus}
+//cancel order (user side) - sirf apna order, sirf "processing" status me
+const cancelOrder = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { orderId } = req.body;
+
+    if (!orderId) {
+      return res.status(400).json({ success: false, message: "orderId is required" });
+    }
+
+    const order = await orderModel.findOne({ _id: orderId, userId });
+
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+
+    if (order.status !== "processing") {
+      return res.status(400).json({
+        success: false,
+        message: `Order is already ${order.status}, it cannot be cancelled`,
+      });
+    }
+
+    order.status = "cancelled";
+    await order.save();
+
+    return res.json({ success: true, message: "Order cancelled", order });
+  } catch (err) {
+    console.error("CANCEL ORDER ERROR:", err);
+    return res.status(500).json({ success: false, message: "Failed to cancel order" });
+  }
+};
+
+export {placeOrder,placeOrderRazorpay,verifyRazorpayPayment,allOrder,userOrder,updateStatus,cancelOrder};

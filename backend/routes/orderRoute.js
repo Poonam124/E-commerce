@@ -1,5 +1,5 @@
 import express from 'express'
-import {placeOrder,placeOrderRazorpay,allOrder,userOrder,verifyRazorpayPayment,updateStatus} from '../controllers/orderController.js'
+import {placeOrder,placeOrderRazorpay,allOrder,userOrder,verifyRazorpayPayment,updateStatus,cancelOrder} from '../controllers/orderController.js'
 import adminAuth from '../middleware/adminAuth.js';
 import authUser from '../middleware/auth.js';
 
@@ -17,7 +17,7 @@ orderRouter.post('/verify',authUser,verifyRazorpayPayment)
 
 //user
 orderRouter.post('/userorders',authUser,userOrder)
-
+orderRouter.post('/cancel',authUser,cancelOrder)
 
 
 export default orderRouter;

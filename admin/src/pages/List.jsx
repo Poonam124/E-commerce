@@ -168,7 +168,7 @@ const List = () => {
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white p-4 lg:p-6 rounded-xl shadow-sm border border-gray-200">
-          <Box className="w-8 h-8 text-purple-600 mb-2" />
+          <Box className="w-8 h-8 text-green-600 mb-2" />
           <p className="text-2xl font-bold text-gray-800">{totalProducts}</p>
           <p className="text-sm text-gray-600">Total Products</p>
         </div>
@@ -296,7 +296,7 @@ const List = () => {
                       className="object-cover h-full w-full"
                     />
                   ) : (
-                    <div className="bg-gradient-to-br from-green-100 via-purple-100 to-blue-100 h-full w-full flex items-center justify-center text-3xl font-bold text-amber-900">
+                    <div className="bg-gradient-to-br from-green-100 via-green-100 to-blue-100 h-full w-full flex items-center justify-center text-3xl font-bold text-amber-900">
                       {product.name?.[0] || "P"}
                     </div>
                   )}

@@ -107,7 +107,7 @@ const Dashboard = () => {
       value: totalProducts.toLocaleString("en-IN"),
       change: "+3.1%", // placeholder
       icon: Package,
-      color: "purple",
+      color: "green",
     },
     {
       label: "Total Customers",
@@ -147,9 +147,9 @@ const Dashboard = () => {
     });
 
   const colorClasses = {
-    green: "bg-green-100 text-green-600",
-    blue: "bg-blue-100 text-blue-600",
     purple: "bg-purple-100 text-purple-600",
+    blue: "bg-blue-100 text-blue-600",
+    green: "bg-green-100 text-green-600",
     orange: "bg-orange-100 text-orange-600",
   };
 

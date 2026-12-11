@@ -92,7 +92,7 @@ npm start
 
 3️⃣ Frontend Setup
 ```bash
-cd ../frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -111,7 +111,7 @@ JWT_SECRET=your_jwt_secret
 # Cloudinary Config
 CLOUDINARY_NAME=your_cloudinary_name
 CLOUDINARY_API_KEY=your_cloudinary_key
-CLOUDINARY_API_SECRET=your_cloudinary_secret
+CLOUDINARY_SECRET_KEY=your_cloudinary_secret
 
 # Payment Gateways
 RAZORPAY_KEY_ID=your_razorpay_key

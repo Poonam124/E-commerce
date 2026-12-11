@@ -1,8 +1,10 @@
 import express from "express";
 import "dotenv/config";
+import dns from 'node:dns'
+dns.setServers(['8.8.8.8', '1.1.1.1'])
 import cors from "cors";
 import connectDB from "./config/mongodb.js";
-import connectCloudinary from "./config/cloudinary.js";
+// import connectCloudinary from "./config/cloudinary.js";
 import userRouter from "./routes/userRoute.js";
 import productRouter from "./routes/productRoute.js";
 import cartRouter from "./routes/cartRoute.js";
@@ -13,14 +15,18 @@ const PORT = process.env.PORT || 3000;
 
 // ✅ DB & Cloudinary
 connectDB();
-connectCloudinary();
+// connectCloudinary();
 
 // ✅ CORS (SECURE)
 const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
-  "https://e-commerce-application-neon-delta.vercel.app",
-  "https://e-commerce-application-g89y.vercel.app"
+  // "https://e-commerce-application-neon-delta.vercel.app",
+  // "https://e-commerce-application-g89y.vercel.app",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((u) => u.trim().replace(/\/$/, ""))
+    .filter(Boolean),
 ];
 
 app.use(
@@ -52,7 +58,14 @@ app.get("/", (req, res) => {
   res.send("Server is running");
 });
 
+app.use((err, req, res, next) => {
+  const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+  res.status(status).json({ success: false, message: err.message });
+});
+
 // ✅ Start server
 app.listen(PORT, () => {
   console.log(`✅ Server is running on port ${PORT}`);
 });
+
+

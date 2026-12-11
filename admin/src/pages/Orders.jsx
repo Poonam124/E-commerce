@@ -216,9 +216,9 @@ const AdminOrders = () => {
         <div className="bg-white p-4 lg:p-6 rounded-xl shadow-sm border border-gray-200">
           <div className="flex items-center justify-between mb-2">
             <p className="text-gray-600 text-sm">Shipped</p>
-            <Truck className="w-5 h-5 text-purple-500" />
+            <Truck className="w-5 h-5 text-green-500" />
           </div>
-          <p className="text-2xl lg:text-3xl font-bold text-purple-600">
+          <p className="text-2xl lg:text-3xl font-bold text-green-600">
             {shippedCount}
           </p>
           <p className="text-xs text-gray-500 mt-1">In transit</p>
